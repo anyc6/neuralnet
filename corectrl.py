@@ -90,6 +90,9 @@ try:
     stockd = yf.Ticker(dependent)
     price = stockd.info.get('currentPrice')
 
+    #batch get
+    #stocks = yf.tickers("LMT RTX XOM CVX")
+
     for item in independents:
       stock = yf.Ticker(item)
       data.append(stock.info.get('currentPrice'))
