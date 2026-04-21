@@ -1,8 +1,7 @@
 from dataimport import *
 from sheetsinterface import *  
 from neuralnet import *
-
-model = NN(n_features=2,n_classes=3,n_hidden=100)
+import yfinance as yf
 
 #initialize google sheet (API CALL HAS LIM 60/MIN)
 def sheet(name):
@@ -69,6 +68,13 @@ try:
   sheet = sheet("datatable")
   file_dict = main_import(sheet,["INCOME_STATEMENT","BALANCE_SHEET","CASH_FLOW"])
   main_export(sheet,file_dict)
+
+  data = None
+  labels = None
+
+  # model = NN(n_features=2,n_classes=3,n_hidden=100)
+
+  # model.fit(datapoints=data,labels=labels,reg=1e-3,epochs=5000,eta=1)
 
 except Exception as e:
   print(e)
