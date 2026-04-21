@@ -9,7 +9,9 @@ class NN:
     self.classCount = 1 #preset for sigmoid function
     self.hiddenLayer1Count = n_hidden1 # of neurons in hidden layer 1
     self.hiddenLayer2Count = n_hidden2 # of neurons in hidden layer 2
-  
+
+
+
     #Input to hidden layer 1
     self.W1 = 0.01*np.random.randn(self.featureCount,self.hiddenLayer1Count) #weight matrix of dimension (featureCount x hiddenLayerCount) from input to hidden layer
     self.b1 = np.zeros((1,self.hiddenLayer1Count)) #bias matrix of dimension (1 x hiddenLayerCount) for input layer and hidden layer
@@ -74,6 +76,7 @@ class NN:
     return dW1, db1, dW2, db2
   
   def backward_prop(self,data,actual,a1,a2,a3):
+    m = data.shape[0]
 
     #backprop for sigmoid
     dZ3 = self.simple_loss(actual,a3)
@@ -86,45 +89,55 @@ class NN:
     dA2 = np.dot(dZ3,self.W3.T)
 
     dZ2 = dA2.copy()
-    dZ2[a2 <= 0] = 0
+    alpha = 0.01
+    dZ2[a2 <= 0] = dZ2[a2 <= 0]*alpha
 
-    dW2 = np.dot(data.T,dZ2)
+    dW2 = np.dot(a1.T,dZ2)
 
-    db2 = np.sum(dZ2,axis=0,keepdims=True)
+    db2 = np.sum(dZ2,axis=0,keepdims=True) / m
 
     #backprop for leaky relu
     dA1 = np.dot(dZ2,self.W2.T)
 
     dZ1 = dA1.copy()
+    alpha = 0.01
+    dZ1[a1 <= 0] = dZ1[a1 <= 0]*alpha
 
+    dW1 = np.dot(data.T,dZ1)
 
+    db1 = np.sum(dZ1, axis=0, keepdims=True)
+
+    return dW1, db1, dW2, db2, dW3, db3
   
-  def fit(self,datapoints,labels,reg,epochs,eta):
-    num_examples = datapoints.shape[0]
+  def fit(self,datapoints,actual,reg,epochs,eta,idx):
 
     for i in range(epochs):
 
-      a1,a2 = self.forward_prop(datapoints)
-      loss = self.ce_loss(labels,a2)
-      reg_loss = 0.5*reg*np.sum(self.W1*self.W1) + 0.5*reg*np.sum(self.W2*self.W2)
+      a1,a2,a3 = self.forward_prop(datapoints)
+      loss = np.mean(self.simple_loss(actual, a3)) 
+      reg_loss = 0.5*reg*np.sum(self.W1*self.W1) + 0.5*reg*np.sum(self.W2*self.W2) + 0.5*reg*np.sum(self.W3*self.W3)
       total_loss=loss+reg_loss
 
-      if i % 1000 == 0:
-                print("iteration %d: loss %f" % (i, total_loss))
+      if i % 1 == 0:
+        print("iteration: ",idx)
+        print("total loss ",total_loss)
 
-      dW1, db1, dW2, db2  = self.backward_prop(datapoints,labels,a1,a2)
+      dW1, db1, dW2, db2, dW3, db3  = self.backward_prop(datapoints,actual,a1,a2,a3)
 
+      dW3 += reg * self.W3
       dW2 += reg * self.W2
       dW1 += reg * self.W1
 
       self.W1+= -eta*dW1
       self.W2+= -eta*dW2
+      self.W3+= -eta*dW3
+
       self.b1+= -eta*db1
       self.b2+= -eta*db2
+      self.b3+= -eta*db3
 
   def predict(self,datapoints):
 
-    _,y_pred=self.forward_prop(datapoints) # doing foward prop
-    y_pred=np.argmax(y_pred,axis=1) # converting the  class probabilities into class labels
+    _,_,y_pred=self.forward_prop(datapoints) # doing foward prop
     
     return y_pred

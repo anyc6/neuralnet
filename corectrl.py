@@ -2,6 +2,7 @@ from dataimport import *
 from sheetsinterface import *  
 from neuralnet import *
 import yfinance as yf
+import time
 
 #initialize google sheet (API CALL HAS LIM 60/MIN)
 def sheet(name):
@@ -65,16 +66,61 @@ def main_export(sheet,file_dict):
   sheet.update(range_name=rangeparam, values=[datalist])
 
 try:
-  sheet = sheet("datatable")
-  file_dict = main_import(sheet,["INCOME_STATEMENT","BALANCE_SHEET","CASH_FLOW"])
-  main_export(sheet,file_dict)
+  # sheet = sheet("datatable")
+  # file_dict = main_import(sheet,["INCOME_STATEMENT","BALANCE_SHEET","CASH_FLOW"])
+  # main_export(sheet,file_dict)
 
-  data = None
-  labels = None
+  #,"AA","RIO","DAL","UAL","AMZN","TSLA","HD","FDX","UPS","PANW","CRWD"
+  
+  independents = ["LMT","RTX","XOM","CVX"]
+  dependent = "AAPL"
 
-  # model = NN(n_features=2,n_classes=3,n_hidden=100)
+  features = len(independents)
 
-  # model.fit(datapoints=data,labels=labels,reg=1e-3,epochs=5000,eta=1)
+  model = NN(n_features=features,n_classes=1,n_hidden1=2*features,n_hidden2=3*features)
+
+  lastdata = [0]
+  lastprice = 0.00
+
+  idx = 0
+
+  while(True):
+
+    data = list()
+    stockd = yf.Ticker(dependent)
+    price = stockd.info.get('currentPrice')
+
+    for item in independents:
+      stock = yf.Ticker(item)
+      data.append(stock.info.get('currentPrice'))
+
+    try:
+      deltaDataArray = np.array(data) - np.array(lastdata)
+      deltaPrice = price - lastprice
+    except Exception as e:
+      deltaDataArray = np.array(data)
+      deltaPrice = price
+      print(e)
+
+    print(" ")
+    #print(data)
+    #print(price)
+    print(" ")
+
+    lastdata = data.copy()
+    lastprice = price
+
+    if idx != 0:
+
+      x = deltaDataArray.reshape(1, -1)
+      y = np.array([[deltaPrice]])
+
+      model.fit(datapoints=x,actual=y,reg=1e-3,epochs=1,eta=0.001,idx=idx)
+
+      print("prediction: ", model.predict(deltaDataArray.reshape(1, -1)))
+      print("actual: ", deltaPrice)
+
+    idx += 1
 
 except Exception as e:
   print(e)
