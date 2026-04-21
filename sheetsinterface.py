@@ -5,7 +5,7 @@ from pyparsing import line
 #credentials & authorization
 
 scopes = ["https://www.googleapis.com/auth/spreadsheets"]
-creds = Credentials.from_service_account_file("credentials.json", scopes=scopes)
+creds = Credentials.from_service_account_file("/Users/andyalt/Desktop/credentials.json", scopes=scopes)
 client = gspread.authorize(creds)
 
 #open spreadsheet
